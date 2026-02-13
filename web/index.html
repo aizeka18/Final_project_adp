@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Pet Store Platform</title>
+  <link rel="stylesheet" href="/style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="app">
+  <!-- NAVBAR -->
+  <header class="nav">
+    <div class="nav__inner container">
+      <button class="brand" @click="go('home')">
+        <span class="brand__dot"></span>
+        <span class="brand__text">Pet Store</span>
+      </button>
+
+      <nav class="nav__center">
+        <button class="nav__link" :class="{active:view==='home'}" @click="go('home')">Home</button>
+        <button class="nav__link" :class="{active:view==='pets'}" @click="go('pets')">Pets</button>
+        <button class="nav__link" :class="{active:view==='products'}" @click="go('products')">Products</button>
+        <button class="nav__link" :class="{active:view==='favorites'}" @click="go('favorites')">
+          Favorites <span class="pill">{{ favoriteCount }}</span>
+        </button>
+        <button class="nav__link" :class="{active:view==='cart'}" @click="go('cart')">
+          Cart <span class="pill">{{ cartCount }}</span>
+        </button>
+      </nav>
+
+      <div class="nav__right">
+        <div class="search">
+          <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 18a8 8 0 1 1 5.292-14.01A8 8 0 0 1 10 18Zm11 3-6.1-6.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <input class="search__input" v-model.trim="q" placeholder="Search pets, products…" @keydown.enter="applySearch"/>
+        </div>
+
+        <button class="btn btn--ghost" v-if="!me" @click="openAuth('login')">Sign in</button>
+        <button class="btn btn--ghost" v-else @click="go('profile')">Profile</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- AUTH MODAL (PREMIUM) -->
+  <div class="modal" v-if="auth.open" @click.self="auth.open=false">
+    <div class="modal__card modal__card--auth">
+      <div class="authsplit">
+        <div class="authleft">
+          <div class="modal__head">
+            <div>
+              <div class="modal__title">{{ auth.mode === 'login' ? 'Welcome back' : 'Create account' }}</div>
+              <div class="modal__sub">Minimal, secure, session-based authentication.</div>
+            </div>
+            <button class="iconbtn" @click="auth.open=false" aria-label="Close">
+              <svg viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+
+          <form class="form" @submit.prevent="submitAuth">
+            <div class="form__row" v-if="auth.mode==='register'">
+              <label class="label">Name</label>
+              <input class="input" v-model.trim="auth.name" placeholder="Your name"/>
+              <div class="hint hint--err" v-if="authErrors.name">{{authErrors.name}}</div>
+            </div>
+
+            <div class="form__row">
+              <label class="label">Email</label>
+              <input class="input" v-model.trim="auth.email" placeholder="you@email.com"/>
+              <div class="hint hint--err" v-if="authErrors.email">{{authErrors.email}}</div>
+            </div>
+
+            <div class="form__row">
+              <label class="label">Password</label>
+              <input class="input" type="password" v-model="auth.password" placeholder="••••••••"/>
+              <div class="hint hint--err" v-if="authErrors.password">{{authErrors.password}}</div>
+            </div>
+
+            <div class="form__actions">
+              <button class="btn btn--primary" type="submit">
+                {{ auth.mode === 'login' ? 'Sign in' : 'Create account' }}
+              </button>
+              <button class="btn btn--ghost" type="button" @click="toggleAuthMode">
+                {{ auth.mode === 'login' ? 'Need an account?' : 'Already have an account?' }}
+              </button>
+            </div>
+
+            <div class="hint hint--err" v-if="authErrors.general">{{authErrors.general}}</div>
+          </form>
+        </div>
+
+        <div class="authright">
+          <div class="previewcard">
+            <img class="previewimg" src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1400&q=60" alt="">
+            <div class="previewbody">
+              <div class="previewtitle">A marketplace that feels premium</div>
+              <ul class="previewlist">
+                <li>Favorites, cart and orders</li>
+                <li>Rule-based recommendations</li>
+                <li>Fast Go + PostgreSQL backend</li>
+                <li>Clean UI with violet accent</li>
+              </ul>
+
+              <div class="kpis">
+                <div class="kpi">
+                  <div class="kpi__k">{{ meta.pets }}</div>
+                  <div class="kpi__t">Pets</div>
+                </div>
+                <div class="kpi">
+                  <div class="kpi__k">{{ meta.products }}</div>
+                  <div class="kpi__t">Products</div>
+                </div>
+                <div class="kpi">
+                  <div class="kpi__k">{{ favoriteCount }}</div>
+                  <div class="kpi__t">Favorites</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="muted">Tip: like a few items — recommendations become smarter.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO (HOME) -->
+  <section v-if="view==='home'" class="hero">
+    <div class="hero__bg"></div>
+    <div class="container hero__inner">
+      <div class="hero__left">
+        <div class="badge">
+          <span class="badge__dot"></span>
+          Marketplace-grade UI • Fast API • Session-based auth
+        </div>
+
+        <h1 class="hero__title">Find Your Perfect Companion</h1>
+        <p class="hero__subtitle">
+          A modern pet & pet-goods marketplace with favorites, cart, recommendations and premium minimal design.
+        </p>
+
+        <div class="hero__actions">
+          <button class="btn btn--primary" @click="go('pets')">Browse Pets</button>
+          <button class="btn btn--ghost" @click="go('products')">Explore Products</button>
+        </div>
+
+        <div class="chips">
+          <button class="chip chip--accent" @click="go('pets')">Popular pets</button>
+          <button class="chip" @click="go('products')">Food</button>
+          <button class="chip" @click="go('products')">Toys</button>
+          <button class="chip" @click="go('products')">Grooming</button>
+          <button class="chip" @click="go('favorites')">Favorites</button>
+        </div>
+
+        <div class="hero__stats">
+          <div class="stat">
+            <div class="stat__k">{{ meta.pets }}</div>
+            <div class="stat__t">Pets</div>
+          </div>
+          <div class="stat">
+            <div class="stat__k">{{ meta.products }}</div>
+            <div class="stat__t">Products</div>
+          </div>
+          <div class="stat">
+            <div class="stat__k">{{ favoriteCount }}</div>
+            <div class="stat__t">Favorites</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__right">
+        <div class="glass">
+          <div class="glass__top">
+            <div class="glass__title">Recommended for you</div>
+            <button class="btn btn--tiny" @click="loadRecommendations" :disabled="!me">Refresh</button>
+          </div>
+
+          <div class="rec" v-if="!me">
+            Sign in to see personalized recommendations.
+          </div>
+
+          <div class="rec" v-else-if="(recs?.pets || []).length===0 && (recs?.products || []).length===0">
+            No recommendations yet — like a few items and we’ll suggest more.
+          </div>
+
+          <div class="rec__grid" v-else>
+            <div class="mini" v-for="x in recs.pets.slice(0,3)" :key="'rp'+x.id" @click="openDetails('pet', x)">
+              <img class="mini__img" :src="safeImg(x.imageUrl, 'pet', x)" alt="">
+              <div class="mini__meta">
+                <div class="mini__title">{{x.name}}</div>
+                <div class="mini__sub">{{x.breed}} • {{money(x.price)}}</div>
+              </div>
+              <div class="mini__badge">Top</div>
+            </div>
+
+            <div class="mini" v-for="x in recs.products.slice(0,3)" :key="'rpr'+x.id" @click="openDetails('product', x)">
+              <img class="mini__img" :src="safeImg(x.imageUrl, 'product', x)" alt="">
+              <div class="mini__meta">
+                <div class="mini__title">{{x.name}}</div>
+
+                <div class="mini__sub">{{x.category}} • {{money(x.price)}}</div>
+              </div>
+              <div class="mini__badge">Top</div>
+            </div>
+          </div>
+
+          <div class="glass__foot">
+            <span class="muted">Favorites • Cart • Orders • Recommendations</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PETS -->
+  <section v-if="view==='pets'" class="page container">
+    <div class="page__head">
+      <div>
+        <h2 class="h2">Pets</h2>
+        <div class="muted">Browse pets with filters, like, details, and add to cart.</div>
+      </div>
+      <div class="page__actions">
+        <button class="btn btn--ghost" @click="refreshPets">Refresh</button>
+        <button class="btn btn--primary" v-if="me" @click="openPetForm()">Add Pet</button>
+        <button class="btn btn--primary" v-else @click="openAuth('login')">Sign in to add</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="filters">
+        <div class="filters__title">Filters</div>
+
+        <div class="form__row">
+          <label class="label">Breed</label>
+          <select class="input" v-model="petFilters.breed">
+            <option value="">All</option>
+            <option v-for="b in breeds" :key="b" :value="b">{{b}}</option>
+          </select>
+        </div>
+
+        <div class="form__row">
+          <label class="label">Status</label>
+          <select class="input" v-model="petFilters.status">
+            <option value="">All</option>
+            <option>Available</option>
+            <option>Adopted</option>
+          </select>
+        </div>
+
+        <div class="form__row">
+          <label class="label">Max price</label>
+          <input class="input" type="number" min="0" v-model.number="petFilters.maxPrice" placeholder="e.g. 500"/>
+        </div>
+
+        <div class="form__row">
+          <label class="label">Sort</label>
+          <select class="input" v-model="petFilters.sort">
+            <option value="new">Newest</option>
+            <option value="price_asc">Price ↑</option>
+            <option value="price_desc">Price ↓</option>
+            <option value="age_asc">Age ↑</option>
+          </select>
+        </div>
+
+        <button class="btn btn--primary btn--full" @click="refreshPets">Apply</button>
+        <button class="btn btn--ghost btn--full" @click="resetPetFilters">Reset</button>
+
+        <div class="divider"></div>
+
+        <div class="filters__title">Your actions</div>
+        <button class="btn btn--ghost btn--full" @click="go('favorites')">
+          Favorites <span class="pill pill--right">{{favoriteCount}}</span>
+        </button>
+        <button class="btn btn--ghost btn--full" @click="go('cart')">
+          Cart <span class="pill pill--right">{{cartCount}}</span>
+        </button>
+      </aside>
+
+      <div class="grid">
+        <div class="card" v-for="p in pets" :key="p.id">
+          <div class="card__imgwrap">
+            <img class="card__img" :src="safeImg(p.imageUrl, 'pet', p)" alt="">
+            <span class="tag" :class="p.status==='Available' ? 'tag--ok' : 'tag--muted'">{{p.status}}</span>
+          </div>
+          <div class="card__body">
+            <div class="card__top">
+              <div>
+                <div class="card__title">{{p.name}}</div>
+                <div class="card__sub">{{p.breed}} • {{ageLabel(p.ageMonths)}}</div>
+              </div>
+              <div class="price">{{money(p.price)}}</div>
+            </div>
+
+            <div class="card__actions">
+              <button class="iconbtn" :class="{liked: isLiked('pet', p.id)}" @click="toggleLike('pet', p.id)">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21s-7-4.4-9.5-8.6C.7 9.2 2.4 6 5.8 6c2 0 3.4 1 4.2 2.1C10.8 7 12.2 6 14.2 6c3.4 0 5.1 3.2 3.3 6.4C19 16.6 12 21 12 21Z"
+                        fill="currentColor"/>
+                </svg>
+              </button>
+
+              <button class="btn btn--ghost" @click="openDetails('pet', p)">Details</button>
+
+              <button class="btn btn--primary"
+                      :disabled="!me || p.status!=='Available'"
+                      @click="addToCart('pet', p.id, 1)">
+                Add to cart
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty" v-if="pets.length===0 && !loading">
+          <div class="empty__title">No pets found</div>
+          <div class="empty__sub">Try changing filters or search query.</div>
+        </div>
+
+        <div class="skeletons" v-if="loading">
+          <div class="card sk" v-for="i in 8" :key="i"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section v-if="view==='products'" class="page container">
+    <div class="page__head">
+      <div>
+        <h2 class="h2">Products</h2>
+        <div class="muted">Premium goods for pets — clean grid and interactions.</div>
+      </div>
+      <div class="page__actions">
+        <button class="btn btn--ghost" @click="refreshProducts">Refresh</button>
+        <button class="btn btn--primary" v-if="me" @click="openProductForm()">Add Product</button>
+        <button class="btn btn--primary" v-else @click="openAuth('login')">Sign in to add</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="filters">
+        <div class="filters__title">Filters</div>
+
+        <div class="form__row">
+          <label class="label">Category</label>
+          <select class="input" v-model="prodFilters.category">
+            <option value="">All</option>
+            <option v-for="c in categories" :key="c" :value="c">{{c}}</option>
+          </select>
+        </div>
+
+        <div class="form__row">
+          <label class="label">Max price</label>
+          <input class="input" type="number" min="0" v-model.number="prodFilters.maxPrice" placeholder="e.g. 100"/>
+        </div>
+
+        <div class="form__row">
+          <label class="label">Sort</label>
+          <select class="input" v-model="prodFilters.sort">
+            <option value="new">Newest</option>
+            <option value="price_asc">Price ↑</option>
+            <option value="price_desc">Price ↓</option>
+            <option value="stock_desc">Stock ↓</option>
+          </select>
+        </div>
+
+        <button class="btn btn--primary btn--full" @click="refreshProducts">Apply</button>
+        <button class="btn btn--ghost btn--full" @click="resetProductFilters">Reset</button>
+      </aside>
+
+      <div class="grid">
+        <div class="card" v-for="x in products" :key="x.id">
+          <div class="card__imgwrap">
+            <img class="card__img" :src="safeImg(x.imageUrl, 'product', x)" alt="">
+            <span class="tag tag--muted">{{x.category}}</span>
+          </div>
+          <div class="card__body">
+            <div class="card__top">
+              <div>
+                <div class="card__title">{{x.name}}</div>
+                <div class="card__sub">Stock: {{x.stock}}</div>
+              </div>
+              <div class="price">{{money(x.price)}}</div>
+            </div>
+
+            <div class="card__actions">
+              <button class="iconbtn" :class="{liked: isLiked('product', x.id)}" @click="toggleLike('product', x.id)">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21s-7-4.4-9.5-8.6C.7 9.2 2.4 6 5.8 6c2 0 3.4 1 4.2 2.1C10.8 7 12.2 6 14.2 6c3.4 0 5.1 3.2 3.3 6.4C19 16.6 12 21 12 21Z"
+                        fill="currentColor"/>
+                </svg>
+              </button>
+
+              <button class="btn btn--ghost" @click="openDetails('product', x)">Details</button>
+
+              <button class="btn btn--primary"
+                      :disabled="!me || x.stock<=0"
+                      @click="addToCart('product', x.id, 1)">
+                Add to cart
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty" v-if="products.length===0 && !loading">
+          <div class="empty__title">No products found</div>
+          <div class="empty__sub">Try another category or search query.</div>
+        </div>
+
+        <div class="skeletons" v-if="loading">
+          <div class="card sk" v-for="i in 8" :key="i"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAVORITES -->
+  <section v-if="view==='favorites'" class="page container">
+    <div class="page__head">
+      <div>
+        <h2 class="h2">Favorites</h2>
+        <div class="muted">Everything you liked — pets and products, one place.</div>
+      </div>
+      <div class="page__actions">
+        <button class="btn btn--ghost" @click="refreshFavorites">Refresh</button>
+      </div>
+    </div>
+
+    <div class="empty" v-if="!me">
+      <div class="empty__title">Sign in to use favorites</div>
+      <div class="empty__sub">Your favorites are stored per account.</div>
+      <button class="btn btn--primary" @click="openAuth('login')">Sign in</button>
+    </div>
+
+    <div class="empty" v-else-if="favorites.length===0 && !loading">
+      <div class="empty__title">No favorites yet</div>
+      <div class="empty__sub">Like a pet or product and it will appear here.</div>
+      <div class="row">
+        <button class="btn btn--primary" @click="go('pets')">Browse Pets</button>
+        <button class="btn btn--ghost" @click="go('products')">Browse Products</button>
+      </div>
+    </div>
+
+    <div class="grid" v-else>
+      <div class="card" v-for="f in favorites" :key="f.kind+'-'+f.id">
+        <div class="card__imgwrap">
+          <img class="card__img" :src="safeImg(f.imageUrl, f.kind, f)" alt="">
+          <span class="tag" :class="f.kind==='pet' ? (f.status==='Available' ? 'tag--ok' : 'tag--muted') : 'tag--muted'">
+            {{ f.kind==='pet' ? f.status : f.category }}
+          </span>
+        </div>
+        <div class="card__body">
+          <div class="card__top">
+            <div>
+              <div class="card__title">{{ f.kind==='pet' ? f.name : f.name }}</div>
+              <div class="card__sub" v-if="f.kind==='pet'">{{ f.breed }} • {{ ageLabel(f.ageMonths) }}</div>
+              <div class="card__sub" v-else>Stock: {{ f.stock }}</div>
+            </div>
+            <div class="price">{{ money(f.price) }}</div>
+          </div>
+
+          <div class="card__actions">
+            <button class="iconbtn liked" @click="toggleLike(f.kind, f.id)">
+              <svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.5-8.6C.7 9.2 2.4 6 5.8 6c2 0 3.4 1 4.2 2.1C10.8 7 12.2 6 14.2 6c3.4 0 5.1 3.2 3.3 6.4C19 16.6 12 21 12 21Z" fill="currentColor"/></svg>
+            </button>
+            <button class="btn btn--ghost" @click="openDetails(f.kind, f)">Details</button>
+            <button class="btn btn--primary" :disabled="!me" @click="addToCart(f.kind, f.id, 1)">Add to cart</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CART -->
+  <section v-if="view==='cart'" class="page container">
+    <div class="page__head">
+      <div>
+        <h2 class="h2">Cart</h2>
+        <div class="muted">Add pets or products and place an order in one click.</div>
+      </div>
+      <div class="page__actions">
+        <button class="btn btn--ghost" @click="refreshCart">Refresh</button>
+        <button class="btn btn--ghost"
+        :disabled="!me || (cart?.items || []).length===0"
+        @click="clearCart">
+  Clear cart
+</button>
+
+        <button class="btn btn--primary"
+        :disabled="!me || (cart?.items || []).length===0"
+        @click="checkout">
+  Checkout
+</button>
+
+      </div>
+    </div>
+
+    <div class="empty" v-if="!me">
+      <div class="empty__title">Sign in to use cart</div>
+      <div class="empty__sub">Your cart is stored per account.</div>
+      <button class="btn btn--primary" @click="openAuth('login')">Sign in</button>
+    </div>
+
+    <div class="empty" v-else-if="(cart?.items || []).length===0 && !loading">
+
+      <div class="empty__title">Your cart is empty</div>
+      <div class="empty__sub">Add a pet or a product to proceed.</div>
+      <div class="row">
+        <button class="btn btn--primary" @click="go('pets')">Browse Pets</button>
+        <button class="btn btn--ghost" @click="go('products')">Browse Products</button>
+      </div>
+    </div>
+
+    <div class="cart" v-else>
+      <div class="cart__list">
+        <div class="cartitem" v-for="it in cart.items" :key="it.id">
+          <img class="cartitem__img" :src="safeImg(it.imageUrl, it.kind, it)" alt="">
+          <div class="cartitem__main">
+            <div class="cartitem__title">{{ it.name }}</div>
+            <div class="cartitem__sub">{{ it.kind }} • {{ money(it.price) }}</div>
+          </div>
+
+          <div class="cartitem__qty" v-if="it.kind==='product'">
+            <button class="qtybtn" @click="updateQty(it.id, it.quantity-1)" :disabled="it.quantity<=1">–</button>
+            <div class="qtynum">{{it.quantity}}</div>
+            <button class="qtybtn" @click="updateQty(it.id, it.quantity+1)">+</button>
+          </div>
+          <div class="cartitem__qty" v-else>
+            <span class="pill">Qty: 1</span>
+          </div>
+
+          <div class="cartitem__total">{{ money(it.lineTotal) }}</div>
+          <button class="iconbtn" @click="removeCartItem(it.id)" aria-label="Remove">
+            <svg viewBox="0 0 24 24"><path d="M6 7h12M10 11v6M14 11v6M9 7l1-2h4l1 2M7 7l1 14h8l1-14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="cart__summary">
+        <div class="summary">
+          <div class="summary__title">Summary</div>
+          <div class="summary__row">
+            <span>Items</span>
+            <strong>{{ cartCount }}</strong>
+          </div>
+          <div class="summary__row">
+            <span>Total</span>
+            <strong>{{ money(cart.total) }}</strong>
+          </div>
+          <div class="divider"></div>
+         <button class="btn btn--primary btn--full"
+        :disabled="(cart?.items || []).length===0"
+        @click="checkout">
+  Checkout
+</button>
+
+          <button class="btn btn--ghost btn--full" @click="go('pets')">Continue shopping</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section v-if="view==='profile'" class="page container">
+    <div class="page__head">
+      <div>
+        <h2 class="h2">Profile</h2>
+        <div class="muted">Minimal personal dashboard: stats and session logout.</div>
+      </div>
+      <div class="page__actions">
+        <button class="btn btn--ghost" v-if="me" @click="logout">Logout</button>
+      </div>
+    </div>
+
+    <div class="empty" v-if="!me">
+      <div class="empty__title">You are not signed in</div>
+      <div class="empty__sub">Sign in to view your profile.</div>
+      <button class="btn btn--primary" @click="openAuth('login')">Sign in</button>
+    </div>
+
+    <div class="profile" v-else>
+      <div class="profile__card">
+        <div class="profile__avatar">{{ initials(me.name) }}</div>
+        <div>
+          <div class="profile__name">{{ me.name }}</div>
+          <div class="profile__email">{{ me.email }}</div>
+        </div>
+      </div>
+
+      <div class="profile__grid">
+        <div class="tile">
+          <div class="tile__k">{{ stats.addedPets }}</div>
+          <div class="tile__t">Added pets</div>
+        </div>
+        <div class="tile">
+          <div class="tile__k">{{ stats.likes }}</div>
+          <div class="tile__t">Likes</div>
+        </div>
+        <div class="tile">
+          <div class="tile__k">{{ stats.cart }}</div>
+          <div class="tile__t">Cart items</div>
+        </div>
+        <div class="tile">
+          <div class="tile__k">{{ stats.orders }}</div>
+          <div class="tile__t">Orders</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DETAILS MODAL -->
+  <div class="modal" v-if="details.open" @click.self="closeDetails">
+    <div class="modal__card modal__card--wide">
+      <div class="modal__head">
+        <div>
+          <div class="modal__title">{{ details.kind==='pet' ? details.item.name : details.item.name }}
+</div>
+          <div class="modal__sub">
+            <span v-if="details.kind==='pet'">{{ details.item.breed }} • {{ ageLabel(details.item.ageMonths) }}</span>
+            <span v-else>{{ details.item.category }} • Stock: {{ details.item.stock }}</span>
+          </div>
+        </div>
+        <button class="iconbtn" @click="closeDetails" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="details">
+        <img class="details__img" :src="safeImg(details.item.imageUrl, details.kind, details.item)" alt="">
+        <div class="details__meta">
+          <div class="details__price">{{ money(details.item.price) }}</div>
+
+          <div class="details__row" v-if="details.kind==='pet'">
+            <span class="muted">Status</span>
+            <span class="pill" :class="details.item.status==='Available' ? 'pill--ok' : ''">{{ details.item.status }}</span>
+          </div>
+
+          <div class="details__row" v-else>
+            <span class="muted">Category</span>
+            <span class="pill">{{ details.item.category }}</span>
+          </div>
+
+          <div class="details__row">
+            <span class="muted">Added by</span>
+            <span class="pill">{{ details.item.ownerId ? ('User #' + details.item.ownerId) : '—' }}</span>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row">
+            <button class="btn btn--ghost" @click="toggleLike(details.kind, details.item.id)">
+              {{ isLiked(details.kind, details.item.id) ? 'Unlike' : 'Like' }}
+            </button>
+
+            <button class="btn btn--primary"
+                    :disabled="!me || (details.kind==='pet' && details.item.status!=='Available') || (details.kind==='product' && details.item.stock<=0)"
+                    @click="addToCart(details.kind, details.item.id, 1)">
+              Add to cart
+            </button>
+
+            <button class="btn btn--ghost" v-if="me" @click="openEditFromDetails">Edit</button>
+            <button class="btn btn--ghost" v-if="me" @click="deleteFromDetails">Delete</button>
+          </div>
+
+          <div class="hint hint--err" v-if="toast.kind==='error' && toast.open">{{ toast.text }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM MODAL (PET/PRODUCT) -->
+  <div class="modal" v-if="form.open" @click.self="closeForm">
+    <div class="modal__card modal__card--wide">
+      <div class="modal__head">
+        <div>
+          <div class="modal__title">{{ form.mode==='create' ? ('Add '+cap(form.kind)) : ('Edit '+cap(form.kind)) }}</div>
+          <div class="modal__sub">Clean, validated, marketplace-style form. No page reload.</div>
+        </div>
+        <button class="iconbtn" @click="closeForm" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <form class="form" @submit.prevent="submitForm">
+        <!-- PET -->
+        <div v-if="form.kind==='pet'" class="form__grid">
+          <div class="form__row">
+            <label class="label">Name</label>
+            <input class="input" v-model.trim="form.data.name" placeholder="e.g. Luna">
+            <div class="hint hint--err" v-if="formErrors.name">{{formErrors.name}}</div>
+          </div>
+
+          <div class="form__row">
+            <label class="label">Breed</label>
+            <input class="input" v-model.trim="form.data.breed" placeholder="e.g. Shiba Inu">
+            <div class="hint hint--err" v-if="formErrors.breed">{{formErrors.breed}}</div>
+          </div>
+
+          <div class="form__row">
+            <label class="label">Age (months)</label>
+            <input class="input" type="number" min="0" v-model.number="form.data.ageMonths">
+            <div class="hint hint--err" v-if="formErrors.ageMonths">{{formErrors.ageMonths}}</div>
+          </div>
+
+          <div class="form__row">
+            <label class="label">Price</label>
+            <input class="input" type="number" min="0" step="0.01" v-model.number="form.data.price">
+            <div class="hint hint--err" v-if="formErrors.price">{{formErrors.price}}</div>
+          </div>
+
+          <div class="form__row">
+            <label class="label">Status</label>
+            <select class="input" v-model="form.data.status">
+              <option>Available</option>
+              <option>Adopted</option>
+            </select>
+          </div>
+
+          <div class="form__row form__row--wide">
+            <label class="label">Image URL</label>
+            <input class="input" v-model.trim="form.data.imageUrl" placeholder="https://… (optional)">
+          </div>
+        </div>
+
+        <!-- PRODUCT -->
+        <div v-if="form.kind==='product'" class="form__grid">
+          <div class="form__row">
+            <label class="label">Title</label>
+            <input class="input" v-model.trim="form.data.name" placeholder="e.g. Premium Cat Food">
+<div class="hint hint--err" v-if="formErrors.name">{{formErrors.name}}</div>
+
+          </div>
+
+          <div class="form__row">
+            <label class="label">Category</label>
+            <input class="input" v-model.trim="form.data.category" placeholder="e.g. Food / Toys / Grooming">
+            <div class="hint hint--err" v-if="formErrors.category">{{formErrors.category}}</div>
+          </div>
+
+          <div class="form__row">
+            <label class="label">Price</label>
+            <input class="input" type="number" min="0" step="0.01" v-model.number="form.data.price">
+            <div class="hint hint--err" v-if="formErrors.price">{{formErrors.price}}</div>
+          </div>
+
+          <div class="form__row">
+            <label class="label">Stock</label>
+            <input class="input" type="number" min="0" v-model.number="form.data.stock">
+            <div class="hint hint--err" v-if="formErrors.stock">{{formErrors.stock}}</div>
+          </div>
+
+          <div class="form__row form__row--wide">
+            <label class="label">Image URL</label>
+            <input class="input" v-model.trim="form.data.imageUrl" placeholder="https://… (optional)">
+          </div>
+        </div>
+
+        <div class="form__actions">
+          <button class="btn btn--primary" type="submit">{{ form.mode==='create' ? 'Save' : 'Update' }}</button>
+          <button class="btn btn--ghost" type="button" @click="closeForm">Cancel</button>
+        </div>
+
+        <div class="hint hint--err" v-if="formErrors.general">{{formErrors.general}}</div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" v-if="toast.open" :class="toast.kind==='error' ? 'toast--err' : ''">
+    {{ toast.text }}
+  </div>
+</div>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script>
+const API = {
+  async json(url, opts={}) {
+  const res = await fetch(url, {
+    credentials: 'include',
+    headers: {'Content-Type':'application/json'},
+    ...opts
+  });
+
+  const ct = res.headers.get('content-type') || '';
+  let data;
+
+  if (ct.includes('application/json')) data = await res.json();
+  else data = await res.text();
+
+  if (!res.ok) {
+    const msg =
+      (data && typeof data === 'object' && (data.error || data.message))
+        ? (data.error || data.message)
+        : (typeof data === 'string' && data ? data : `HTTP ${res.status}`);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+};
+
+Vue.createApp({
+  data() {
+    return {
+      view: 'home',
+      q: '',
+      loading: false,
+
+      me: null,
+      stats: {addedPets:0, likes:0, cart:0, orders:0},
+
+      meta: {pets:0, products:0},
+
+      pets: [],
+      products: [],
+      favorites: [],
+      cart: {items: [], total: 0},
+
+      liked: { pet: new Set(), product: new Set() },
+      favoriteCount: 0,
+      cartCount: 0,
+
+      breeds: [],
+      categories: [],
+
+      petFilters: {breed:'', status:'', maxPrice:null, sort:'new'},
+      prodFilters: {category:'', maxPrice:null, sort:'new'},
+
+      recs: {pets:[], products:[]},
+
+      auth: {open:false, mode:'login', name:'', email:'', password:''},
+      authErrors: {},
+
+      details: {open:false, kind:'pet', item:{}},
+
+      form: {open:false, kind:'pet', mode:'create', id:null, data:{}},
+      formErrors: {},
+
+      toast: {open:false, kind:'ok', text:'', t:null},
+    };
+  },
+  mounted() {
+    this.bootstrap();
+  },
+  methods: {
+    normalizePet(p) {
+  if (!p) return p;
+  return {
+    ...p,
+    imageUrl: p.imageUrl ?? p.image_url ?? ''
+  };
+},
+
+normalizeProduct(pr) {
+  if (!pr) return pr;
+  return {
+    ...pr,
+    // главное: если backend отдаёт name, делаем title
+    title: pr.title ?? pr.name ?? '',
+    imageUrl: pr.imageUrl ?? pr.image_url ?? ''
+  };
+},
+
+    go(v) {
+      this.view = v;
+      if (v==='pets') this.refreshPets();
+      if (v==='products') this.refreshProducts();
+      if (v==='favorites') this.refreshFavorites();
+      if (v==='cart') this.refreshCart();
+      if (v==='profile') this.fetchMe();
+      if (v==='home') this.loadRecommendations();
+    },
+    cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); },
+
+    toastShow(text, kind='ok') {
+      clearTimeout(this.toast.t);
+      this.toast.open = true;
+      this.toast.kind = kind;
+      this.toast.text = text;
+      this.toast.t = setTimeout(()=>{ this.toast.open=false; }, 2600);
+    },
+
+    money(v) {
+      const n = Number(v||0);
+      return new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+    },
+    ageLabel(m) {
+      const x = Number(m||0);
+      if (x < 12) return `${x} mo`;
+      const y = Math.floor(x/12);
+      return `${y} yr`;
+    },
+    initials(name) {
+      const p = (name||'').trim().split(/\s+/).slice(0,2);
+      return p.map(x=>x[0]?.toUpperCase()||'').join('');
+    },
+
+    // Premium fallback images (stable per item)
+    safeImg(url, kind, item={}) {
+      if (url && url.trim()) return url;
+
+      const petPool = [
+        "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1400&q=60",
+        "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=1400&q=60",
+        "https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1400&q=60",
+        "https://images.unsplash.com/photo-1541364983171-a8ba01e95cfc?auto=format&fit=crop&w=1400&q=60",
+        "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?auto=format&fit=crop&w=1400&q=60",
+        "https://images.unsplash.com/photo-1592194996308-7b43878e84a6?auto=format&fit=crop&w=1400&q=60",
+      ];
+
+      const productPool = [
+        "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=1400&q=60",
+        "https://images.unsplash.com/photo-1612536057832-2ff7ead58194?auto=format&fit=crop&w=1400&q=60",
+        "https://images.unsplash.com/photo-1616671276441-2f2b8a2b2d1b?auto=format&fit=crop&w=1400&q=60",
+        "https://images.unsplash.com/photo-1619983081563-430f63602796?auto=format&fit=crop&w=1400&q=60",
+        "https://images.unsplash.com/photo-1601758125946-6ec2ef64daf8?auto=format&fit=crop&w=1400&q=60",
+      ];
+
+      const key = String(item.id || item.name || item.title || "0");
+      let hash = 0;
+      for (let i=0;i<key.length;i++) hash = ((hash<<5)-hash) + key.charCodeAt(i);
+
+      const pool = (kind==='pet') ? petPool : productPool;
+      const idx = Math.abs(hash) % pool.length;
+      return pool[idx];
+    },
+
+    applySearch() {
+      if (this.view==='pets') this.refreshPets();
+      else if (this.view==='products') this.refreshProducts();
+      else { this.refreshPets(); this.refreshProducts(); }
+    },
+
+    openAuth(mode='login') {
+      this.auth.open = true;
+      this.auth.mode = mode;
+      this.auth.name = '';
+      this.auth.email = '';
+      this.auth.password = '';
+      this.authErrors = {};
+    },
+    toggleAuthMode() {
+      this.auth.mode = this.auth.mode==='login' ? 'register' : 'login';
+      this.authErrors = {};
+    },
+    validateAuth() {
+      const e = {};
+      if (this.auth.mode==='register' && !this.auth.name.trim()) e.name = "Name is required";
+      if (!this.auth.email.trim()) e.email = "Email is required";
+      else if (!/^\S+@\S+\.\S+$/.test(this.auth.email.trim())) e.email = "Invalid email";
+      if (!this.auth.password || this.auth.password.length < 6) e.password = "Min 6 characters";
+      this.authErrors = e;
+      return Object.keys(e).length===0;
+    },
+    async submitAuth() {
+      if (!this.validateAuth()) return;
+      try {
+        if (this.auth.mode==='register') {
+          await API.json('/api/auth/register', {
+            method:'POST',
+            body: JSON.stringify({name:this.auth.name, email:this.auth.email, password:this.auth.password})
+          });
+          this.toastShow("Account created. Now sign in.");
+          this.auth.mode = 'login';
+          return;
+        }
+        const res = await API.json('/api/auth/login', {
+          method:'POST',
+          body: JSON.stringify({email:this.auth.email, password:this.auth.password})
+        });
+        this.auth.open = false;
+        this.me = res.user;
+        this.toastShow("Signed in");
+        await this.afterAuth();
+      } catch (err) {
+        this.authErrors.general = err.message;
+      }
+    },
+    async logout() {
+      try {
+        await API.json('/api/auth/logout', {method:'POST'});
+        this.me = null;
+        this.stats = {addedPets:0, likes:0, cart:0, orders:0};
+        this.liked = { pet: new Set(), product: new Set() };
+        this.favoriteCount = 0;
+        this.cartCount = 0;
+        this.favorites = [];
+        this.cart = {items:[], total:0};
+        this.recs = {pets:[], products:[]};
+        this.toastShow("Logged out");
+        this.go('home');
+      } catch (e) {
+        this.toastShow(e.message, 'error');
+      }
+    },
+
+    async bootstrap() {
+      await this.fetchMe();
+      await this.fetchMeta();
+      if (this.me) await this.afterAuth();
+      this.loadRecommendations();
+    },
+    async afterAuth() {
+      await this.refreshCounts();
+      await this.refreshFavorites();
+      await this.refreshCart();
+      await this.loadRecommendations();
+    },
+    async fetchMe() {
+      try {
+        const res = await API.json('/api/auth/me', {method:'GET'});
+        this.me = res.user;
+        if (this.me && res.stats) this.stats = res.stats;
+        if (this.me) await this.refreshCounts();
+      } catch {}
+    },
+    async fetchMeta() {
+      try {
+        const a = await API.json('/api/pets?limit=1&offset=0', {method:'GET'});
+        const b = await API.json('/api/products?limit=1&offset=0', {method:'GET'});
+        this.meta.pets = a.total || a.items?.length || 0;
+        this.meta.products = b.total || b.items?.length || 0;
+      } catch {}
+    },
+
+    async refreshCounts() {
+      try {
+        const fc = await API.json('/api/favorites/count', {method:'GET'});
+        this.favoriteCount = fc.count || 0;
+      } catch { this.favoriteCount = 0; }
+
+      try {
+        const cc = await API.json('/api/cart/count', {method:'GET'});
+        this.cartCount = cc.count || 0;
+      } catch { this.cartCount = 0; }
+    },
+
+    isLiked(kind, id) { return this.liked[kind]?.has(id); },
+
+    async toggleLike(kind, id) {
+      if (!this.me) { this.openAuth('login'); return; }
+      try {
+        const res = await API.json('/api/favorites/toggle', {
+          method:'POST',
+          body: JSON.stringify({type: kind, id})
+        });
+        if (res.liked) this.liked[kind].add(id);
+        else this.liked[kind].delete(id);
+        this.favoriteCount = res.count || this.favoriteCount;
+        if (this.view==='favorites') await this.refreshFavorites();
+        this.toastShow(res.liked ? "Added to favorites" : "Removed from favorites");
+      } catch (e) { this.toastShow(e.message, 'error'); }
+    },
+
+    async refreshPets() {
+      this.loading = true;
+      try {
+        const qs = new URLSearchParams();
+        if (this.q.trim()) qs.set('q', this.q.trim());
+        if (this.petFilters.breed) qs.set('breed', this.petFilters.breed);
+        if (this.petFilters.status) qs.set('status', this.petFilters.status);
+        if (this.petFilters.maxPrice !== null && this.petFilters.maxPrice !== '' && !isNaN(this.petFilters.maxPrice)) qs.set('maxPrice', String(this.petFilters.maxPrice));
+        qs.set('sort', this.petFilters.sort || 'new');
+        qs.set('limit','60'); qs.set('offset','0');
+        const res = await API.json('/api/pets?' + qs.toString(), {method:'GET'});
+        this.pets = res.items || res;
+        this.breeds = [...new Set(this.pets.map(p=>p.breed))].sort();
+      } catch (e) { this.toastShow(e.message, 'error'); }
+      finally { this.loading = false; }
+    },
+    resetPetFilters() {
+      this.petFilters = {breed:'', status:'', maxPrice:null, sort:'new'};
+      this.q = '';
+      this.refreshPets();
+    },
+
+    async refreshProducts() {
+  this.loading = true;
+  try {
+    const qs = new URLSearchParams();
+    if (this.q.trim()) qs.set('q', this.q.trim());
+    if (this.prodFilters.category) qs.set('category', this.prodFilters.category);
+    if (this.prodFilters.maxPrice !== null && this.prodFilters.maxPrice !== '' && !isNaN(this.prodFilters.maxPrice)) {
+      qs.set('maxPrice', String(this.prodFilters.maxPrice));
+    }
+    qs.set('sort', this.prodFilters.sort || 'new');
+    qs.set('limit','60'); qs.set('offset','0');
+
+    const res = await API.json('/api/products?' + qs.toString(), {method:'GET'});
+    const items = res.items || res || [];
+
+    // ✅ нормализация: добавляем title=imageName
+    this.products = items.map(x => this.normalizeProduct(x));
+
+    this.categories = [...new Set(this.products.map(x => x.category))].sort();
+  } catch (e) {
+    this.toastShow(e.message, 'error');
+  } finally {
+    this.loading = false;
+  }
+},
+
+    resetProductFilters() {
+      this.prodFilters = {category:'', maxPrice:null, sort:'new'};
+      this.q = '';
+      this.refreshProducts();
+    },
+
+   async refreshFavorites() {
+  if (!this.me) { this.favorites = []; return; }
+  this.loading = true;
+
+  try {
+    const res = await API.json('/api/favorites?limit=200&offset=0', { method:'GET' });
+    const items = res.items || res || [];
+
+    // ✅ приводим к формату, который ожидает UI
+    this.favorites = items.map(f => {
+      // если backend вернул { kind:"pet", ...поля... }
+      if (f.kind === 'pet') {
+        return {
+          kind: 'pet',
+          id: f.id,
+          ownerId: f.ownerId,
+          name: f.name,
+          breed: f.breed,
+          ageMonths: f.ageMonths,
+          status: f.status,
+          price: f.price,
+          imageUrl: f.imageUrl
+        };
+      }
+
+      // если backend вернул { kind:"product", ...поля... }
+      if (f.kind === 'product') {
+        return {
+          kind: 'product',
+          id: f.id,
+          ownerId: f.ownerId,
+          title: f.title || f.name,   // ✅ на всякий случай (если бэк шлет name)
+          category: f.category,
+          stock: f.stock,
+          price: f.price,
+          imageUrl: f.imageUrl
+        };
+      }
+
+      // если формат неожиданный — просто вернем как есть (для дебага)
+      return f;
+    });
+
+    // ✅ обновляем sets liked
+    this.liked = { pet: new Set(), product: new Set() };
+    for (const f of this.favorites) {
+      if (f.kind === 'pet') this.liked.pet.add(f.id);
+      if (f.kind === 'product') this.liked.product.add(f.id);
+    }
+
+    await this.refreshCounts();
+  } catch (e) {
+    this.toastShow(e.message, 'error');
+  } finally {
+    this.loading = false;
+  }
+},
+
+
+    async refreshCart() {
+  if (!this.me) { 
+    this.cart = {items:[], total:0}; 
+    return; 
+  }
+
+  this.loading = true;
+
+  try {
+    const res = await API.json('/api/cart', {method:'GET'});
+
+    const mapped = (res.items || []).map(it => {
+
+      if (it.pet) {
+        return {
+          id: it.id,
+          kind: 'pet',
+          title: it.pet.name,
+          price: it.pet.price,
+          imageUrl: it.pet.imageUrl,
+          quantity: it.quantity,
+          lineTotal: it.pet.price * it.quantity
+        }
+      }
+
+      if (it.product) {
+        return {
+          id: it.id,
+          kind: 'product',
+          title: it.product.name,
+          price: it.product.price,
+          imageUrl: it.product.imageUrl,
+          quantity: it.quantity,
+          lineTotal: it.product.price * it.quantity
+        }
+      }
+
+      return null;
+    }).filter(Boolean);
+
+    this.cart = {
+      items: mapped,
+      total: res.total || 0
+    };
+
+    await this.refreshCounts();
+
+  } catch (e) {
+    this.toastShow(e.message, 'error');
+  } finally {
+    this.loading = false;
+  }
+}
+,
+
+    async addToCart(kind, id, qty=1) {
+      if (!this.me) { this.openAuth('login'); return; }
+      try {
+        const res = await API.json('/api/cart/items', {
+          method:'POST',
+          body: JSON.stringify({type: kind, id: Number(id), quantity: Number(qty)})
+        });
+        this.cartCount = res.count || this.cartCount;
+        this.toastShow("Added to cart");
+        if (this.view==='cart') await this.refreshCart();
+      } catch (e) { this.toastShow(e.message, 'error'); }
+    },
+    async updateQty(cartItemId, qty) {
+      if (qty < 1) return;
+      try {
+        await API.json('/api/cart/items/' + cartItemId, {
+          method:'PUT',
+          body: JSON.stringify({quantity: qty})
+        });
+        await this.refreshCart();
+      } catch (e) { this.toastShow(e.message, 'error'); }
+    },
+    async removeCartItem(cartItemId) {
+      try {
+        await API.json('/api/cart/items/' + cartItemId, {method:'DELETE'});
+        await this.refreshCart();
+        this.toastShow("Removed");
+      } catch (e) { this.toastShow(e.message, 'error'); }
+    },
+    async clearCart() {
+      try {
+        await API.json('/api/cart/clear', {method:'POST'});
+        await this.refreshCart();
+        this.toastShow("Cart cleared");
+      } catch (e) { this.toastShow(e.message, 'error'); }
+    },
+    async checkout() {
+      if (!this.me) { this.openAuth('login'); return; }
+      try {
+        await API.json('/api/orders', {method:'POST'});
+        await this.refreshCart();
+        await this.fetchMe();
+        this.toastShow("Order created");
+      } catch (e) { this.toastShow(e.message, 'error'); }
+    },
+
+    async loadRecommendations() {
+  if (!this.me) { this.recs = { pets: [], products: [] }; return; }
+
+  try {
+    const res = await API.json('/api/recommendations', { method: 'GET' });
+    const src = res?.items ? res.items : res;
+
+    this.recs = {
+      pets: Array.isArray(src?.pets) ? src.pets.map(p => this.normalizePet(p)) : [],
+      products: Array.isArray(src?.products) ? src.products.map(pr => this.normalizeProduct(pr)) : []
+    };
+  } catch {
+    this.recs = { pets: [], products: [] };
+  }
+},
+
+
+
+    openDetails(kind, item) {
+      this.details.open = true;
+      this.details.kind = kind;
+      this.details.item = JSON.parse(JSON.stringify(item));
+    },
+    closeDetails() { this.details.open = false; this.details.item = {}; },
+
+    openPetForm(item=null) {
+      this.form.open = true;
+      this.form.kind = 'pet';
+      this.form.mode = item ? 'edit' : 'create';
+      this.form.id = item ? item.id : null;
+      this.formErrors = {};
+      this.form.data = item ? {...item} : {name:'', breed:'', ageMonths:0, price:0, status:'Available', imageUrl:''};
+    },
+    openProductForm(item=null) {
+      this.form.open = true;
+      this.form.kind = 'product';
+      this.form.mode = item ? 'edit' : 'create';
+      this.form.id = item ? item.id : null;
+      this.formErrors = {};
+     this.form.data = item ? {...item} : {name:'', category:'', price:0, stock:0, imageUrl:''};
+
+    },
+    openEditFromDetails() {
+      if (!this.me) return;
+      const k = this.details.kind;
+      const item = this.details.item;
+      this.closeDetails();
+      if (k==='pet') this.openPetForm(item);
+      else this.openProductForm(item);
+    },
+    async deleteFromDetails() {
+      if (!this.me) return;
+      const k = this.details.kind;
+      const id = this.details.item.id;
+      try {
+        if (k==='pet') await API.json('/api/pets/'+id, {method:'DELETE'});
+        else await API.json('/api/products/'+id, {method:'DELETE'});
+        this.toastShow("Deleted");
+        this.closeDetails();
+        if (k==='pet') await this.refreshPets();
+        else await this.refreshProducts();
+        await this.fetchMeta();
+      } catch (e) { this.toastShow(e.message, 'error'); }
+    },
+
+    validateForm() {
+      const e = {};
+      if (this.form.kind==='pet') {
+        if (!this.form.data.name?.trim()) e.name = "Name required";
+        if (!this.form.data.breed?.trim()) e.breed = "Breed required";
+        if (this.form.data.ageMonths === null || isNaN(this.form.data.ageMonths) || this.form.data.ageMonths < 0) e.ageMonths = "Age must be >= 0";
+        if (this.form.data.price === null || isNaN(this.form.data.price) || this.form.data.price < 0) e.price = "Price must be >= 0";
+      } else {
+        if (!this.form.data.name?.trim()) e.name = "Title required";
+
+        if (!this.form.data.category?.trim()) e.category = "Category required";
+        if (this.form.data.price === null || isNaN(this.form.data.price) || this.form.data.price < 0) e.price = "Price must be >= 0";
+        if (this.form.data.stock === null || isNaN(this.form.data.stock) || this.form.data.stock < 0) e.stock = "Stock must be >= 0";
+      }
+      this.formErrors = e;
+      return Object.keys(e).length===0;
+    },
+
+    async submitForm() {
+  if (!this.me) { this.openAuth('login'); return; }
+  if (!this.validateForm()) return;
+
+  try {
+    // ---------- PET ----------
+    if (this.form.kind === 'pet') {
+      if (this.form.mode === 'create') {
+        await API.json('/api/pets', {
+          method: 'POST',
+          body: JSON.stringify(this.form.data)
+        });
+      } else {
+        await API.json('/api/pets/' + this.form.id, {
+          method: 'PUT',
+          body: JSON.stringify(this.form.data)
+        });
+      }
+
+      this.toastShow(this.form.mode === 'create' ? "Pet added" : "Pet updated");
+      this.closeForm();
+      await this.refreshPets();
+    }
+
+    // ---------- PRODUCT ----------
+    else {
+      // UI uses "title", backend expects "name"
+      const payload = {
+        name: this.form.data.title,
+        category: this.form.data.category,
+        price: Number(this.form.data.price || 0),
+        stock: Number(this.form.data.stock || 0),
+        imageUrl: this.form.data.imageUrl
+      };
+
+      if (this.form.mode === 'create') {
+        await API.json('/api/products', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+      } else {
+        await API.json('/api/products/' + this.form.id, {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        });
+      }
+
+      this.toastShow(this.form.mode === 'create' ? "Product added" : "Product updated");
+      this.closeForm();
+      await this.refreshProducts();
+    }
+
+    await this.fetchMeta();
+  } catch (e) {
+    this.formErrors.general = e.message;
+  }
+},
+
+    closeForm() { this.form.open=false; this.form.data={}; this.formErrors={}; },
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
