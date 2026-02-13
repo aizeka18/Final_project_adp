@@ -65,7 +65,6 @@ func (h *HandlerContainer) Login(w http.ResponseWriter, r *http.Request) {
 
 	utils.WriteJSON(w, 200, map[string]any{"user": u})
 }
-
 func (h *HandlerContainer) Logout(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		utils.WriteError(w, 405, "method not allowed")
@@ -83,7 +82,6 @@ func (h *HandlerContainer) Logout(w http.ResponseWriter, r *http.Request) {
 	})
 	utils.WriteJSON(w, 200, map[string]any{"ok": true})
 }
-
 func (h *HandlerContainer) Me(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		utils.WriteError(w, 405, "method not allowed")
