@@ -30,7 +30,6 @@ func (h *HandlerContainer) Cart(w http.ResponseWriter, r *http.Request) {
 		"total": total,
 	})
 }
-
 func (h *HandlerContainer) CartCount(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		utils.WriteError(w, 405, "method not allowed")

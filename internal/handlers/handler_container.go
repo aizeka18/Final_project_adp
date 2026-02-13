@@ -21,7 +21,6 @@ type HandlerContainer struct {
 
 func NewHandlerContainer(
 	cfg config.Config,
-
 	auth *services.AuthService,
 	user *services.UserService,
 	pet *services.PetService,

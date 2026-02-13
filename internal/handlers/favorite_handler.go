@@ -11,7 +11,6 @@ import (
 type FavoriteItemDTO struct {
 	Kind string `json:"kind"` // "pet" | "product"
 
-	// common
 	ID       int64  `json:"id"`
 	OwnerID  int64  `json:"ownerId"`
 	Price    int    `json:"price"`

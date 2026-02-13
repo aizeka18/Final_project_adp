@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"net/http"
-
 	"pet_store_platform/internal/utils"
 )
 
